@@ -17,12 +17,6 @@ These are the subsystems that we implemented to make our robot work. These can b
 ### Drive Subsystem
 The drive subsystem is what makes the drivetrain motors move. We use 4 [Neo Brushless](https://www.revrobotics.com/rev-21-1650/) motors with [Spark Max](https://www.revrobotics.com/rev-11-2158/) motor controllers. The motor controllers have the leader/follower role and the inverted state set in the firmware. As methods were being deprecated we leaned towards the more concrete ways of doing it. 
 
-#### Left Side
-
-
-#### Right Side
-
-
 ### Intake Subsystem
 The intake subsystem is what controls floor pick up mechanisim. There are 2 [`insert motor`]() motors controlled by [Spark Max](https://www.revrobotics.com/rev-11-2158/) motor controllers intaking the fuel. We have 1 of the motor controller set in a follow state, leading to only referencing a single motor controller in code. Since these motors are setup on the same side we do not need one of them to be inverted.
 
@@ -30,69 +24,8 @@ The intake subsystem is what controls floor pick up mechanisim. There are 2 [`in
 The shooter subsystem has 2 motors. The left Motor (Leader) and the right motor (follower). Note this MUST be setup throught in REV hardware client where the right motor is inverted and follows the left motor. When motors are powered, the shooter shoots the fuel.
 
 ### Climber Subsystem
+The climber uses a double solenoid pneumatic system. We can simply set the state to open or close, allowing us to either be extended or retracted.
 
 ## Commands
 These are the commands that we implemented to make our robot work. These can be found in the [`commands`](https://github.com/otri3d/Rebuilt2026/tree/main/src/main/java/frc/robot/commands) folder.
-
-### Move Command
-Move Command operates the [Drive Subsystem](#drive-subsystem). This command is set as a default command, continuously updating the speed of the motors to match the position of the joystick values.
-```
-// Called every time the scheduler runs while the command is scheduled.
-@Override
-public void execute() { 
-    // ... Deadband code
-
-    // Call the drive subsystem to move
-    m_DriveSubsystem.Move(leftY, rightX);
-}
-```
-We noticed that our controllers had some stick drive, to prevent the motors from moving as a result of these small values we apply a deadband. This is just inserted right before the move command 
-```
-// FRC Driver Station can show live values and the highest idle distance when we want zero is 0.09 
-double leftY = MathUtil.applyDeadband(v_forwardSpeed.getAsDouble(), 0.09);
-double rightX = MathUtil.applyDeadband(v_rotateSpeed.getAsDouble(), 0.09);
-```
-
-### Intake Fuel Command
-Intake Fuel Command operates the [Intake Subsystem](#intake-subsystem). We want this command to run while a button is pressed. So the only changes occur when it starts and ends. This is why we have the 
-```
-@Override
-public void execute() { }
-```
-blank. We have a method to turn on the motor in the inital and a method to stop the motor in the end.
-```
-@Override
-public void initialize() {
-    // Call the drive subsystem to move
-    m_subsystem.IntakeFuel();
-}
-
-// Called once the command ends or is interrupted.
-@Override
-public void end(boolean interrupted) {
-    // Since it ended we want to stop the intake
-    m_subsystem.StopMotor();
-}
-```
-
-### Clear System Command
-Clear Systsem Command operates the [Shooter Subsystem](#shooter-subsystem) and the [Intake Subsystem](#intake-subsystem). Each subsystem has a method to run their motors in reverse, so we simply call each of them. This is another case of running while a button is pressed so we just set motor speeds in the intal and end method.
-```
-// Called when the command is initially scheduled.
-@Override
-public void initialize() {
-    // Call the intake to run in reverse
-    m_intakeSubsystem.StuckFuel();
-
-    // Call the shooter to run in reverse
-    m_shooterSubsystem.StuckFuel();
-}
-
-// Called once the command ends or is interrupted.
-@Override
-public void end(boolean interrupted) {
-    // Since it ended we want to stop the intake
-    m_intakeSubsystem.StopMotor();
-    m_shooterSubsystem.StopMotor();
-}
-```
+There are 3 main parts of a Command, the inital, execute, and exit. Depending on what needs to occur and when it should occur depends on these usages. Repetitive actions such as driving use the execute since this is ran every time the command is called (several times a second). Some actions such as turning our pneumatics on and off are a singular 1 time action. This requires using the inital to do what it is we want and then the exit to ensure that if we need something turned off afterwards we can do so.
